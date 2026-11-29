@@ -241,7 +241,26 @@ export default function App() {
       else localStorage.removeItem('memoket-note-split:' + api.getUser())
     } catch { /* doesn't matter */ }
   }, [split])
-  const openInSplit = (id: string) => setSplit((s) => ({ id, w: s?.w ?? 420 }))
+  const splitChangeSeq = useRef(0)
+  const [splitChanging, setSplitChanging] = useState(false)
+  async function changeSplit(id: string | null) {
+    const seq = ++splitChangeSeq.current
+    const previousId = split?.id
+    setSplitChanging(true)
+    try {
+      await splitFlush.current?.()
+      if (seq !== splitChangeSeq.current) return
+      setSplit((previous) => {
+        if (previous?.id !== previousId) return previous
+        return id === null ? null : { id, w: previous?.w ?? 420 }
+      })
+    } catch {
+      // SplitEditor reports the error and keeps its pending draft available for retry.
+    } finally {
+      if (seq === splitChangeSeq.current) setSplitChanging(false)
+    }
+  }
+  const openInSplit = (id: string) => { void changeSplit(id) }
   const [tabMenu, setTabMenu] = useState<{ tab: Tab; at: MenuAt } | null>(null)
   const [tabListAt, setTabListAt] = useState<MenuAt | null>(null)
   const tabsRef = useRef<Tab[]>([])
@@ -3607,7 +3626,10 @@ export default function App() {
         <div className="split-head">
           <span className="split-title" title={title}>{title}</span>
           {note && <button className="icon-btn" title={t('Open in a tab')} onClick={() => void switchTo(note)}><Icon n="bx-link-external" /></button>}
-          <button className="icon-btn" title={t('Close split view')} onClick={() => setSplit(null)}><Icon n="bx-x" /></button>
+          <button className="icon-btn" title={t('Close split view')} aria-label={t('Close split view')}
+                  aria-busy={splitChanging} onClick={() => { void changeSplit(null) }}>
+            {splitChanging ? <span className="spinner" /> : <Icon n="bx-x" />}
+          </button>
           {}
           {!rightShown && !focusMode && (
             <button className="icon-btn" title={t('Show right pane ({key})', { key: fmtShortcut('⇧⌘\\') })} onClick={() => setPanes((p) => makeRoomForRight(p, winW, split?.w ?? 0))}><Icon n="bx-chevrons-left" /></button>

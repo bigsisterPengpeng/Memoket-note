@@ -1,38 +1,47 @@
 # Validation notes
 
-## Current release — November 25, 2026 / 0.1.9
+## Current release — November 29, 2026 / 0.1.10
 
 | Check | Result |
 |---|---|
 | Backend pytest | 474 passed |
-| Frontend Vitest | 64 files, 359 passed |
+| Frontend Vitest | 65 files, 366 passed |
 | Shared frontend/backend contracts | 61 passed |
 | Types, lint, Python static checks and desktop test | Passed |
 | Publication and English-source audits | Passed |
 | macOS arm64 installer | Signature, disk image, isolated backend/CLI and exact bundled-web checks passed |
 
-Local draft recovery now compares both title and body. A title-only edit survives
-a failed save and reopening, and a deliberately cleared title stays empty. The
-saved note takes precedence over older or identical drafts. Drafts use the
-existing local format and remain within the current browser or desktop profile.
+Closing or replacing a split pane now waits for both its in-flight save and the
+latest queued text. A failed save leaves the pane open and editable for retry.
+The close control shows a busy state while saving. If another split action is
+requested during that wait, the latest request takes precedence. The controller
+is created in effect setup so development StrictMode cleanup does not disable
+subsequent autosaving.
 
-Two regression cases failed on 0.1.8. Seven recovery cases now cover title-only
-edits, empty titles, body edits, outdated and identical drafts, absent drafts and
-probe cleanup. The full frontend suite includes four additional recovery cases.
+Three transition regressions failed on 0.1.9 while a clean close passed. A separate
+StrictMode regression failed before the lifecycle change. Seven new integration
+cases cover queued text, replacement, failed saves, retries, clean closure,
+request ordering and effect replay. Tests exercise the real App and API adapter
+against controlled fictional responses. The independent review found no blocking
+issues and passed all 24 targeted split, export and autosave cases.
 
-The real production UI was exercised with one independently authored fictional
-Maple note and simulated rejected saves. A renamed title survived reopening and
-was saved after storage recovered. Clearing the title followed the same sequence.
-Backend reads confirmed the expected titles and unchanged body. The long title
-was saved through the normal editor at 900 × 600 with no horizontal page overflow.
+The real production editor was exercised with disposable Maple, Cedar and Birch
+notes. Holding the first save left the library unchanged while a second edit was
+typed and Close was clicked. The pane remained open and busy, then closed after
+both saves, with the latest body verified in the backend. A rejected close kept
+the draft editable. Retrying with Enter saved that text and closed the pane.
+The failure state and keyboard focus were checked at 900 × 600 with no horizontal
+page overflow. The temporary viewport, tab, server and fictional library were
+cleaned up after verification.
 
-The final installer was verified from a read-only mounted disk image. Its frozen
-backend passed saved-note ZIP export, vault collision/overwrite, attachment
-repair, destination-bound and legacy receipts, external-edit preservation and
-bundled-CLI checks. Every bundled web file matches the production build used for
-browser verification. The macOS arm64 package uses local ad-hoc signing and has
-no notarization. Windows/Linux installers, live providers and a new Docker image
-were outside this validation.
+The final installer was checked from a read-only mounted disk image. Its frozen
+backend passed saved-note ZIP export, vault conflict/overwrite, attachment repair,
+legacy/destination receipts, external-edit preservation and bundled-CLI checks.
+Every bundled web file matches the production build used for browser verification.
+The macOS arm64 package uses local ad-hoc signing and has no notarization.
+Windows/Linux installers, live providers and a new Docker image were outside
+this validation. Process termination and intentional deletion retain their
+existing cleanup behavior beyond the in-app close/replacement guard.
 
 Backend tests retain five third-party deprecation warnings. The frontend retains
 its existing large-chunk build warning.

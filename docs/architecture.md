@@ -90,6 +90,11 @@ On reopen, a newer draft restores changes to either field, including an
 intentionally empty title. Older or identical drafts yield to the saved note.
 These drafts belong to the current browser or desktop profile.
 
+Closing or replacing the split editor waits for its queued saves to finish.
+A failed save keeps that pane editable so closing can be retried. Overlapping
+split requests apply the latest destination after saving. The autosave controller
+is created with the editor effect lifecycle, including development effect replay.
+
 ## Provider and trust boundaries
 
 Provider configuration belongs to the user. Local model endpoints can keep
