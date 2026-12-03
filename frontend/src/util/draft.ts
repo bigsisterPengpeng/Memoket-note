@@ -9,11 +9,11 @@ export function readDraft(noteId: string): Draft | null {
     return raw ? (JSON.parse(raw) as Draft) : null
   } catch { return null }
 }
-export function writeDraft(noteId: string, title: string, content: string) {
-  try { localStorage.setItem(key(noteId), JSON.stringify({ title, content, at: Date.now() })) } catch { /* does not matter */ }
+export function writeDraft(noteId: string, title: string, content: string, at = Date.now()) {
+  try { localStorage.setItem(key(noteId), JSON.stringify({ title, content, at })) } catch { return }
 }
 export function clearDraft(noteId: string) {
-  try { localStorage.removeItem(key(noteId)) } catch { /* does not matter */ }
+  try { localStorage.removeItem(key(noteId)) } catch { return }
 }
 
 

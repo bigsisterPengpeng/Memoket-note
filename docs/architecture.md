@@ -88,12 +88,21 @@ and the persistence methods under `backend/app/database/`.
 Failed main-editor saves keep a local draft containing the title and body.
 On reopen, a newer draft restores changes to either field, including an
 intentionally empty title. Older or identical drafts yield to the saved note.
-These drafts belong to the current browser or desktop profile.
+The split editor also writes each edit to the same local draft format before
+its autosave delay. Reopening either pane restores a newer differing title/body;
+restored split drafts are queued for saving. An acknowledgement clears only the
+matching local snapshot, preserving edits typed during an older request.
+These drafts belong to the current browser or desktop profile. Recovery is best
+effort when local storage is unavailable or full; it is not cross-device sync.
 
 Closing or replacing the split editor waits for its queued saves to finish.
 A failed save keeps that pane editable so closing can be retried. Overlapping
 split requests apply the latest destination after saving. The autosave controller
 is created with the editor effect lifecycle, including development effect replay.
+Unmounting cancels queued timers without launching a separate recovery write;
+in-app transitions explicitly await flush. Probe mode does not read or mutate
+normal draft storage. A confirmed missing note makes the pane read-only and
+keeps its visible text available for copying before close.
 
 ## Provider and trust boundaries
 

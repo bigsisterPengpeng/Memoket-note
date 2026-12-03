@@ -1,47 +1,53 @@
 # Validation notes
 
-## Current release — November 29, 2026 / 0.1.10
+## Current release — December 3, 2026 / 0.1.11
 
 | Check | Result |
 |---|---|
 | Backend pytest | 474 passed |
-| Frontend Vitest | 65 files, 366 passed |
+| Frontend Vitest | 65 files, 380 passed |
 | Shared frontend/backend contracts | 61 passed |
 | Types, lint, Python static checks and desktop test | Passed |
 | Publication and English-source audits | Passed |
 | macOS arm64 installer | Signature, disk image, isolated backend/CLI and exact bundled-web checks passed |
 
-Closing or replacing a split pane now waits for both its in-flight save and the
-latest queued text. A failed save leaves the pane open and editable for retry.
-The close control shows a busy state while saving. If another split action is
-requested during that wait, the latest request takes precedence. The controller
-is created in effect setup so development StrictMode cleanup does not disable
-subsequent autosaving.
+Split-pane edits now enter local recovery storage immediately, before the
+800 ms autosave delay. Reopening restores a newer differing title/body and queues
+it for saving. A successful request clears only the corresponding local
+snapshot; retained newer edits stay newer than that request's server revision.
+An explicit later rename takes precedence over a recovered title. Confirmed
+missing notes become read-only with a copy-before-close message. Probe mode
+leaves normal recovery storage untouched.
 
-Three transition regressions failed on 0.1.9 while a clean close passed. A separate
-StrictMode regression failed before the lifecycle change. Seven new integration
-cases cover queued text, replacement, failed saves, retries, clean closure,
-request ordering and effect replay. Tests exercise the real App and API adapter
-against controlled fictional responses. The independent review found no blocking
-issues and passed all 24 targeted split, export and autosave cases.
+Seven cases failed against 0.1.10. Independent review reproduced five additional
+failure modes: delayed server timestamps, StrictMode cleanup writes, a probe
+opened over an existing draft, continued editing after 404 and a renamed
+recovered draft. All five received failing regressions before fixes. The final
+suite adds 14 integration cases, including empty title/body, stale-draft rejection
+and successful cleanup. The real App and API adapters run against a controlled
+fictional server; the test editor simplifies CodeMirror rendering.
 
-The real production editor was exercised with disposable Maple, Cedar and Birch
-notes. Holding the first save left the library unchanged while a second edit was
-typed and Close was clicked. The pane remained open and busy, then closed after
-both saves, with the latest body verified in the backend. A rejected close kept
-the draft editable. Retrying with Enter saved that text and closed the pane.
-The failure state and keyboard focus were checked at 900 × 600 with no horizontal
-page overflow. The temporary viewport, tab, server and fictional library were
-cleaned up after verification.
+The production CodeMirror editor was checked with disposable Maple, Cedar and
+Birch notes. A rejected split save survived page reload with the full body
+restored. Retrying with Enter persisted that body, verified through the backend
+and by reopening the pane. After deleting only the disposable Cedar note, its
+next save returned 404: the pane retained its visible text, became non-editable
+and could be closed. Both failure messages fit the 900 × 600 window without
+horizontal page overflow. Owned browser viewport overrides and tabs were reset
+and closed.
 
-The final installer was checked from a read-only mounted disk image. Its frozen
+The installer was checked from a read-only mounted disk image. Its frozen
 backend passed saved-note ZIP export, vault conflict/overwrite, attachment repair,
 legacy/destination receipts, external-edit preservation and bundled-CLI checks.
-Every bundled web file matches the production build used for browser verification.
-The macOS arm64 package uses local ad-hoc signing and has no notarization.
-Windows/Linux installers, live providers and a new Docker image were outside
-this validation. Process termination and intentional deletion retain their
-existing cleanup behavior beyond the in-app close/replacement guard.
+Every bundled web file matches the production build. The macOS arm64 package
+uses local ad-hoc signing and has no notarization. Windows/Linux installers,
+live providers and a new Docker image were outside this validation.
+
+Recovery belongs to the current browser or desktop profile and remains best
+effort when local storage is full or unavailable. It does not restore a deleted
+note to the library or provide synchronization between devices. Unexpected
+unmounts cancel queued timers; normal in-app close/replacement still awaits
+flush. No OS-level crash or native window-quit test is claimed.
 
 Backend tests retain five third-party deprecation warnings. The frontend retains
 its existing large-chunk build warning.

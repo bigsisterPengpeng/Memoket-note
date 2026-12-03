@@ -5,9 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Note, TreeRow } from '../../api'
 
 vi.mock('../RightPane', () => ({ default: () => null }))
-vi.mock('../MarkdownEditor', () => ({ default: ({ content, onChange }: { content: string; onChange?: (text: string) => void }) =>
-  <textarea aria-label="Note body" value={content} readOnly={!onChange} onChange={e => onChange?.(e.target.value)} /> }))
+vi.mock('../MarkdownEditor', () => ({ default: ({ content, onChange, readOnly }: { content: string; onChange?: (text: string) => void; readOnly?: boolean }) =>
+  <textarea aria-label="Note body" value={content} readOnly={readOnly || !onChange} onChange={e => onChange?.(e.target.value)} /> }))
 import App from '../../App'
+import SplitEditor from '../SplitEditor'
+import { readDraft, writeDraft } from '../../util/draft'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 const fixture: Note[] = ['Maple', 'Cedar', 'Birch'].map(name => ({
@@ -19,11 +21,15 @@ let root: Root | null = null
 let host: HTMLDivElement
 let failSave = false
 let releaseSave: (() => void) | undefined
+let releaseLatestSave: (() => void) | undefined
+let holdLatestSave = false
+let missingSave = false
 
 beforeEach(() => {
   vi.useFakeTimers()
   stored = structuredClone(fixture)
-  failSave = false; releaseSave = undefined
+  failSave = false; releaseSave = undefined; releaseLatestSave = undefined; holdLatestSave = false; missingSave = false
+  window.history.replaceState({}, '', '/')
   localStorage.clear()
   localStorage.setItem('memoket-note-user', 'split-test')
   localStorage.setItem('memoket-note-split:split-test', JSON.stringify({ id: 'cedar', w: 420 }))
@@ -36,8 +42,10 @@ beforeEach(() => {
     if (id && init?.method === 'PUT') {
       const edit = JSON.parse(String(init.body)) as { title: string; content: string }
       if (edit.content === 'Cedar first edit.') await new Promise<void>(resolve => { releaseSave = resolve })
+      if (holdLatestSave && edit.content === 'Cedar latest edit.') await new Promise<void>(resolve => { releaseLatestSave = resolve })
+      if (missingSave) return new Response(JSON.stringify({ detail: 'Fictional note no longer exists' }), { status: 404 })
       if (failSave) return new Response(JSON.stringify({ detail: 'Fictional storage unavailable' }), { status: 503 })
-      stored = stored.map(note => note.id === id ? { ...note, ...edit } : note)
+      stored = stored.map(note => note.id === id ? { ...note, ...edit, updated_at: new Date().toISOString() } : note)
       return Response.json(stored.find(note => note.id === id))
     }
     const rows: TreeRow[] = stored.map((note, position) => ({ id: `branch-${note.id}`, note_id: note.id,
@@ -50,7 +58,7 @@ beforeEach(() => {
   })
 })
 afterEach(async () => {
-  await act(async () => { releaseSave?.(); await Promise.resolve(); root?.unmount() })
+  await act(async () => { releaseSave?.(); releaseLatestSave?.(); await Promise.resolve(); root?.unmount() })
   root = null; host?.remove(); vi.unstubAllGlobals(); vi.useRealTimers()
 })
 async function mount(strict = false) {
@@ -139,4 +147,129 @@ it('retries the newest queued edit after an in-flight save fails during closing'
   await click(host.querySelector('[title="Close split view"]')!)
   expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar latest edit.')
   expect(host.querySelector('.split-pane')).toBeNull()
+})
+
+
+it('keeps a local split draft before the autosave delay elapses', async () => {
+  await mount(); await editSplit('Cedar pending refresh.')
+  expect(readDraft('cedar')).toMatchObject({ title: 'Cedar report', content: 'Cedar pending refresh.' })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar original.')
+})
+
+it('recovers a split edit after failed saving and reopening the workspace', async () => {
+  await mount(); failSave = true; await editSplit('Cedar recovered after refresh.')
+  await act(async () => { await vi.advanceTimersByTimeAsync(800); root!.unmount() })
+  host.remove(); root = null
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar original.')
+  await mount()
+  expect(host.querySelector<HTMLTextAreaElement>('.split-body textarea')?.value).toBe('Cedar recovered after refresh.')
+  failSave = false
+  await click(host.querySelector('[title="Close split view"]')!)
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar recovered after refresh.')
+  expect(readDraft('cedar')).toBeNull()
+})
+
+it.each([['Cedar recovered title', 'Cedar recovered body.'], ['', 'Cedar recovered body.'], ['Cedar report', ''], ['Cedar renamed', 'Cedar original.']])('saves a recovered split draft with title %j and body %j', async (title, content) => {
+  writeDraft('cedar', title, content)
+  await mount(); await click(host.querySelector('[title="Close split view"]')!)
+  expect(stored.find(note => note.id === 'cedar')).toMatchObject({ title, content })
+  expect(readDraft('cedar')).toBeNull()
+})
+
+it('preserves the newer local split draft when an earlier save is acknowledged', async () => {
+  holdLatestSave = true
+  await mount(); await startSlowSave()
+  await act(async () => { releaseSave!() })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar first edit.')
+  expect(readDraft('cedar')).toMatchObject({ title: 'Cedar report', content: 'Cedar latest edit.' })
+  await act(async () => { releaseLatestSave!() })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar latest edit.')
+  expect(readDraft('cedar')).toBeNull()
+})
+
+it('discards an outdated split draft and keeps the saved body', async () => {
+  localStorage.setItem('memoket-note-draft:cedar', JSON.stringify({ title: 'Old title', content: 'Old body.', at: 1 }))
+  await mount()
+  expect(host.querySelector<HTMLTextAreaElement>('.split-body textarea')?.value).toBe('Cedar original.')
+  expect(readDraft('cedar')).toBeNull()
+  await click(host.querySelector('[title="Close split view"]')!)
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar original.')
+})
+
+it('autosaves a restored split draft after StrictMode effect replay', async () => {
+  writeDraft('cedar', 'Cedar report', 'Cedar strict recovery.')
+  await mount(true)
+  await act(async () => { await vi.advanceTimersByTimeAsync(800) })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar strict recovery.')
+  expect(readDraft('cedar')).toBeNull()
+})
+
+it('keeps probe edits out of local recovery storage and the saved library', async () => {
+  writeDraft('cedar', 'Cedar real title', 'Cedar real unsaved body.')
+  window.history.replaceState({}, '', '/?probe=fictional')
+  host = document.createElement('div'); document.body.append(host); root = createRoot(host)
+  await act(async () => { root!.render(<SplitEditor note={fixture[1]} onSaved={() => {}} />) })
+  const input = host.querySelector<HTMLTextAreaElement>('textarea')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, 'Cedar preview only.')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await vi.advanceTimersByTimeAsync(800)
+  })
+  expect(readDraft('cedar')).toMatchObject({ title: 'Cedar real title', content: 'Cedar real unsaved body.' })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar original.')
+})
+
+
+it('recovers the newest queued edit after an older save advances the server revision', async () => {
+  holdLatestSave = true
+  await mount(); await startSlowSave()
+  await act(async () => { await vi.advanceTimersByTimeAsync(1500); releaseSave!() })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar first edit.')
+  failSave = true
+  await act(async () => { releaseLatestSave!(); root!.unmount() })
+  host.remove(); root = null
+  await mount()
+  expect(host.querySelector<HTMLTextAreaElement>('.split-body textarea')?.value).toBe('Cedar latest edit.')
+  failSave = false; holdLatestSave = false
+  await click(host.querySelector('[title="Close split view"]')!)
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar latest edit.')
+})
+
+it('does not start an obsolete recovery write during StrictMode cleanup', async () => {
+  writeDraft('cedar', 'Cedar report', 'Cedar first edit.')
+  await mount(true); await editSplit('Cedar latest edit.')
+  await act(async () => { await vi.advanceTimersByTimeAsync(800) })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar latest edit.')
+  await act(async () => { releaseSave?.() })
+  expect(stored.find(note => note.id === 'cedar')?.content).toBe('Cedar latest edit.')
+  expect(readDraft('cedar')).toBeNull()
+})
+
+
+it('makes a missing split note read-only while keeping its text available to copy', async () => {
+  await mount(); missingSave = true; await editSplit('Cedar text to copy.')
+  await act(async () => { await vi.advanceTimersByTimeAsync(800) })
+  const input = host.querySelector<HTMLTextAreaElement>('.split-body textarea')!
+  expect(input.value).toBe('Cedar text to copy.')
+  expect(input.readOnly).toBe(true)
+  expect(host.querySelector('.split-save-status')?.textContent).toMatch(/no longer exists/i)
+  await click(host.querySelector('[title="Close split view"]')!)
+  expect(host.querySelector('.split-pane')).toBeNull()
+})
+
+it('honors an explicit title change while a recovered split body is waiting to save', async () => {
+  writeDraft('cedar', 'Cedar recovered title', 'Cedar recovered body.')
+  host = document.createElement('div'); document.body.append(host); root = createRoot(host)
+  const render = async (note: Note) => { await act(async () => {
+    root!.render(<div className="split-body"><SplitEditor note={note} onSaved={() => {}} /></div>)
+  }) }
+  await render(fixture[1]); failSave = true
+  await act(async () => { await vi.advanceTimersByTimeAsync(800) })
+  const renamed = { ...fixture[1], title: 'Cedar explicit rename', updated_at: new Date().toISOString() }
+  stored = stored.map(note => note.id === 'cedar' ? renamed : note)
+  await render(renamed)
+  expect(readDraft('cedar')).toMatchObject({ title: 'Cedar explicit rename', content: 'Cedar recovered body.' })
+  failSave = false; await editSplit('Cedar edited after rename.')
+  await act(async () => { await vi.advanceTimersByTimeAsync(800) })
+  expect(stored.find(note => note.id === 'cedar')).toMatchObject({ title: 'Cedar explicit rename', content: 'Cedar edited after rename.' })
 })
