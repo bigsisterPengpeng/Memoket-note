@@ -1,0 +1,239 @@
+{
+  "description": "Independently authored fictional lexical recall cases, fixed before the implementation; paraphrase probes expose remaining semantic limitations.",
+  "facts": [
+    {
+      "unit": "note-fr",
+      "text": "La r\u00e9union du projet fictif Maple est pr\u00e9vue vendredi."
+    },
+    {
+      "unit": "md-es",
+      "text": "La revisi\u00f3n del proyecto ficticio Cedar termina el lunes."
+    },
+    {
+      "unit": "meeting-el",
+      "text": "\u0397 \u03b4\u03bf\u03ba\u03b9\u03bc\u03ae \u03c4\u03bf\u03c5 \u03c6\u03b1\u03bd\u03c4\u03b1\u03c3\u03c4\u03b9\u03ba\u03bf\u03cd \u03c3\u03c4\u03b1\u03b8\u03bc\u03bf\u03cd \u03c4\u03b5\u03bb\u03b5\u03af\u03c9\u03c3\u03b5 \u03c4\u03b7\u03bd \u03a4\u03c1\u03af\u03c4\u03b7."
+    },
+    {
+      "unit": "note-ru",
+      "text": "\u041f\u043e\u0441\u0442\u0430\u0432\u043a\u0430 \u0434\u043b\u044f \u0432\u044b\u043c\u044b\u0448\u043b\u0435\u043d\u043d\u043e\u0439 \u043c\u0430\u0441\u0442\u0435\u0440\u0441\u043a\u043e\u0439 \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0430 \u043d\u0430 \u0441\u0440\u0435\u0434\u0443."
+    },
+    {
+      "unit": "note-de",
+      "text": "Die \u00dcberpr\u00fcfung des erfundenen Birch-Projekts endet am Montag."
+    },
+    {
+      "unit": "md-pl",
+      "text": "Przegl\u0105d fikcyjnego projektu Alder odb\u0119dzie si\u0119 w pi\u0105tek."
+    },
+    {
+      "unit": "meeting-pt",
+      "text": "A avalia\u00e7\u00e3o do projeto fict\u00edcio Rowan termina na quinta-feira."
+    },
+    {
+      "unit": "note-summary",
+      "text": "Le r\u00e9sum\u00e9 du projet fictif Hazel est pr\u00eat."
+    },
+    {
+      "unit": "note-delivery",
+      "text": "\u0397 \u03c0\u03b1\u03c1\u03ac\u03b4\u03bf\u03c3\u03b7 \u03c4\u03bf\u03c5 \u03c6\u03b1\u03bd\u03c4\u03b1\u03c3\u03c4\u03b9\u03ba\u03bf\u03cd \u03b4\u03ad\u03bc\u03b1\u03c4\u03bf\u03c2 \u03b8\u03b1 \u03b3\u03af\u03bd\u03b5\u03b9 \u03c4\u03b7\u03bd \u03a0\u03b1\u03c1\u03b1\u03c3\u03ba\u03b5\u03c5\u03ae."
+    },
+    {
+      "unit": "md-check",
+      "text": "\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0432\u044b\u043c\u044b\u0448\u043b\u0435\u043d\u043d\u043e\u0433\u043e \u0434\u0430\u0442\u0447\u0438\u043a\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0430."
+    },
+    {
+      "unit": "note-deadline",
+      "text": "The deadline for the fictional Willow pilot is Friday."
+    },
+    {
+      "unit": "note-sum",
+      "text": "The sum of the fictional test counts is 24."
+    },
+    {
+      "unit": "note-valuation",
+      "text": "The fictional pilot valuation is 420 credits."
+    },
+    {
+      "unit": "note-revision",
+      "text": "La r\u00e9vision du projet fictif Aspen est termin\u00e9e."
+    },
+    {
+      "unit": "note-cn",
+      "text": "\u865a\u6784\u67ab\u53f6\u9884\u7b97\u5df2\u786e\u8ba4\u3002"
+    }
+  ],
+  "cases": [
+    {
+      "group": "development",
+      "query": "r\u00e9union",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-fr-F1"
+      ]
+    },
+    {
+      "group": "development",
+      "query": "\u03b4\u03bf\u03ba\u03b9\u03bc\u03ae",
+      "scope": "meetings",
+      "relevant_ids": [
+        "meeting-el-F1"
+      ]
+    },
+    {
+      "group": "development",
+      "query": "\u043f\u043e\u0441\u0442\u0430\u0432\u043a\u0430",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-ru-F1"
+      ]
+    },
+    {
+      "group": "development",
+      "query": "\u00fcberpr\u00fcfung",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-de-F1"
+      ]
+    },
+    {
+      "group": "evaluation",
+      "query": "revisi\u00f3n",
+      "scope": "imports",
+      "relevant_ids": [
+        "md-es-F1"
+      ]
+    },
+    {
+      "group": "evaluation",
+      "query": "avalia\u00e7\u00e3o",
+      "scope": "meetings",
+      "relevant_ids": [
+        "meeting-pt-F1"
+      ]
+    },
+    {
+      "group": "evaluation",
+      "query": "przegl\u0105d",
+      "scope": "imports",
+      "relevant_ids": [
+        "md-pl-F1"
+      ]
+    },
+    {
+      "group": "evaluation",
+      "query": "\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430",
+      "scope": "imports",
+      "relevant_ids": [
+        "md-check-F1"
+      ]
+    },
+    {
+      "group": "evaluation",
+      "query": "r\u00e9sum\u00e9",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-summary-F1"
+      ]
+    },
+    {
+      "group": "evaluation",
+      "query": "\u03c0\u03b1\u03c1\u03ac\u03b4\u03bf\u03c3\u03b7",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-delivery-F1"
+      ]
+    },
+    {
+      "group": "control",
+      "query": "deadline",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-deadline-F1"
+      ]
+    },
+    {
+      "group": "control",
+      "query": "valuation",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-valuation-F1"
+      ]
+    },
+    {
+      "group": "control",
+      "query": "sum",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-sum-F1"
+      ]
+    },
+    {
+      "group": "control",
+      "query": "\u67ab\u53f6\u9884\u7b97",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-cn-F1"
+      ]
+    },
+    {
+      "group": "negative",
+      "query": "\u00e9valuation",
+      "scope": "notes",
+      "relevant_ids": []
+    },
+    {
+      "group": "negative",
+      "query": "pr\u00e9vision",
+      "scope": "notes",
+      "relevant_ids": []
+    },
+    {
+      "group": "negative",
+      "query": "\u03ac\u03b3\u03bd\u03c9\u03c3\u03c4\u03bf",
+      "scope": "all",
+      "relevant_ids": []
+    },
+    {
+      "group": "negative",
+      "query": "\u0441\u043b\u043e\u0432\u0430\u0440\u044c",
+      "scope": "all",
+      "relevant_ids": []
+    },
+    {
+      "group": "negative",
+      "query": "\u03b4\u03bf\u03ba\u03b9\u03bc\u03ae",
+      "scope": "imports",
+      "relevant_ids": []
+    },
+    {
+      "group": "negative",
+      "query": "satellite",
+      "scope": "all",
+      "relevant_ids": []
+    },
+    {
+      "group": "paraphrase",
+      "query": "bilan",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-summary-F1"
+      ]
+    },
+    {
+      "group": "paraphrase",
+      "query": "\u03ad\u03bb\u03b5\u03b3\u03c7\u03bf\u03c2",
+      "scope": "meetings",
+      "relevant_ids": [
+        "meeting-el-F1"
+      ]
+    },
+    {
+      "group": "paraphrase",
+      "query": "\u0434\u043e\u0441\u0442\u0430\u0432\u043a\u0430",
+      "scope": "notes",
+      "relevant_ids": [
+        "note-ru-F1"
+      ]
+    }
+  ]
+}

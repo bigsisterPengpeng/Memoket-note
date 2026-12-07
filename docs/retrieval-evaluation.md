@@ -68,3 +68,59 @@ semantic-search comparison or a writing-quality score. Return limits bound
 recall when a scope has more relevant facts than available slots. Timing is a
 local observation rather than an SLA; view construction and tokenizer startup
 make the first query more expensive. No vector service or dependency was added.
+
+## Unicode lexical queries — December 7, 2026
+
+Word queries retain accented Latin, Greek and Cyrillic letters instead of
+extracting ASCII fragments. For example, `réunion` no longer becomes `union`.
+Word-hit boundaries recognize Unicode letters; existing Han dictionary/n-gram
+retrieval, source selection, citation identifiers and query/result caps remain.
+Short alphabetic words share the English evidence threshold, and displayed
+matched terms contain only the matched words.
+
+Queries and lexical comparisons use NFC. Generated grep alternatives also match
+composed/decomposed source spellings, including `réunion` and `réunion`.
+Persisted facts, original source lines and codebook bytes are unchanged. Those
+alternatives use the executor's conservative regex path, which can cost more
+than the narrow literal index. This adds no dependency, model call or service.
+
+Reproduce both revisions with the same script and fixture:
+
+```sh
+backend/.venv/bin/python scripts/evaluate_unicode_retrieval.py --iterations 100
+backend/.venv/bin/python scripts/evaluate_unicode_retrieval.py \
+  --backend /path/to/baseline/backend --iterations 100 --output /tmp/baseline.json
+```
+
+The fixed fixture has 15 fictional source-linked facts and 1,000 background
+facts. It contains four development cases, six evaluation cases, four controls,
+six negatives and three paraphrase probes. Relevant IDs are hand-authored in
+`scripts/fixtures/unicode_retrieval.json`. The groups were fixed before the
+implementation; they are diagnostic fixtures, not a blind or statistical
+held-out study. Regression tests separately cover both evidence modes, raw
+source preservation, source selection, public API and writing-tool integration.
+
+| Metric | 0.1.11 | 0.1.12 |
+|---|---:|---:|
+| Evaluation lexical hit rate | 66.7% | 100.0% |
+| Evaluation mean reciprocal rank | 0.583 | 1.000 |
+| Evaluation returned precision | 58.3% | 100.0% |
+| Control hit rate | 100.0% | 100.0% |
+| Negative-query abstention | 66.7% | 100.0% |
+| Evaluation warm p95 | 0.103 ms | 0.370 ms |
+| Negative-query warm p95 | 0.196 ms | 1.136 ms |
+| Paraphrase hit rate | 0.0% | 0.0% |
+
+Measurements use 100 warm repetitions per case on one macOS arm64 host, with
+both revisions run sequentially. Each case also records its first-query timing;
+the first case of a scope includes index/view construction. These figures are
+observations, not an SLA. The 40-case source-filter regression benchmark still
+returns only allowed sources with a relevant direct hit in every case.
+
+All three paraphrases still fail to retrieve the intended fact. This is lexical
+recall: it does not provide stemming, translation or semantic similarity. Full
+Unicode word breaking, language-specific casing, non-Han script segmentation
+and comprehensive language quality are not established by these fixtures. The
+existing long-ASCII compacted-text fallback is preserved and can still return
+partial-word matches. A vector or multilingual semantic service would require
+its own measured relevance/latency comparison and explicit optional dependency.

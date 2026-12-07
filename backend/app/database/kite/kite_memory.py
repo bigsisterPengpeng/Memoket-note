@@ -8,6 +8,7 @@ import os
 from contextlib import contextmanager
 from types import SimpleNamespace
 import re
+import unicodedata
 
 from ..kb.who import norm_who
 import shutil
@@ -650,7 +651,8 @@ class UserMemory:
 
     @staticmethod
     def _candidate_terms(text: str) -> list[str]:
-        words = re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,}", text.lower())
+        from ..kb.tokenize import word_terms
+        words = word_terms(text)
         return [w for w in words if w not in STOPWORDS][:12]
 
     @staticmethod
@@ -866,20 +868,19 @@ class UserMemory:
         hits: dict[str, int] = {}
         idx = self._grep_index(store)
         for term in probe:
-
-
-            units = idx.units_for(term, lines=True) if idx is not None else None
+            pattern = search.word_grep(term)
+            units = idx.units_for(pattern, lines=True) if idx is not None else None
             if units is not None and not units:
                 continue
             rows, _t = execute_plan(
                 store, vocab,
                 {"queries": [_narrow_grep_query(
-                    {"select": "lines", "where": {"grep": term},
+                    {"select": "lines", "where": {"grep": pattern},
                      "pipe": [{"op": "head", "n": limit}]}, units)]},
                 budget=limit)
             for r in rows:
                 unit = r.get("unit")
-                text = (r.get("text") or "").lower()
+                text = unicodedata.normalize("NFC", r.get("text") or "").lower()
                 n = sum(1 for t in probe if t.lower() in text)
                 if unit and n >= 2:
                     hits[unit] = max(hits.get(unit, 0), n)

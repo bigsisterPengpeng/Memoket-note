@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import math
 import re
+import unicodedata
 from pathlib import Path
 
 
@@ -12,8 +13,27 @@ MAXLEN = 4
 
 _DICT = Path(__file__).with_name("cn_words.txt.gz")
 _CJK = re.compile('[\u4e00-\u9fff]+')
+_WORD = re.compile(r'[^\W\d_][\w-]{1,}')
 
 _base: dict[str, int] | None = None
+
+
+def word_terms(text: str) -> list[str]:
+    # Han runs use the existing dictionary/n-gram path, including mixed prose.
+    return _WORD.findall(_CJK.sub(' ', unicodedata.normalize('NFC', text).lower()))
+
+
+def word_grep(term: str) -> str:
+    parts = []
+    changed = False
+    for char in term:
+        decomposed = unicodedata.normalize('NFD', char)
+        if decomposed != char:
+            parts.append('(?:' + re.escape(char) + '|' + re.escape(decomposed) + ')')
+            changed = True
+        else:
+            parts.append(re.escape(char))
+    return ''.join(parts) if changed else term
 
 
 def base_words() -> dict[str, int]:

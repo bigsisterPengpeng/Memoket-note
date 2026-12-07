@@ -1,53 +1,49 @@
 # Validation notes
 
-## Current release — December 3, 2026 / 0.1.11
+## Current release — December 7, 2026 / 0.1.12
 
 | Check | Result |
 |---|---|
-| Backend pytest | 474 passed |
+| Backend pytest | 497 passed |
 | Frontend Vitest | 65 files, 380 passed |
 | Shared frontend/backend contracts | 61 passed |
 | Types, lint, Python static checks and desktop test | Passed |
 | Publication and English-source audits | Passed |
-| macOS arm64 installer | Signature, disk image, isolated backend/CLI and exact bundled-web checks passed |
+| macOS arm64 installer | Signature, disk image, isolated backend/CLI, retrieval parity and exact bundled-web checks passed |
 
-Split-pane edits now enter local recovery storage immediately, before the
-800 ms autosave delay. Reopening restores a newer differing title/body and queues
-it for saving. A successful request clears only the corresponding local
-snapshot; retained newer edits stay newer than that request's server revision.
-An explicit later rename takes precedence over a recovered title. Confirmed
-missing notes become read-only with a copy-before-close message. Probe mode
-leaves normal recovery storage untouched.
+Lexical recall now keeps Unicode words and avoids ASCII-fragment false matches.
+Short non-Han words share the existing word evidence threshold; matched-term
+labels keep only matching words. Composed/decomposed accent queries find both
+source spellings without rewriting original evidence. No dependency, vector
+service, model or persistent-format change was introduced.
 
-Seven cases failed against 0.1.10. Independent review reproduced five additional
-failure modes: delayed server timestamps, StrictMode cleanup writes, a probe
-opened over an existing draft, continued editing after 404 and a renamed
-recovered draft. All five received failing regressions before fixes. The final
-suite adds 14 integration cases, including empty title/body, stale-draft rejection
-and successful cleanup. The real App and API adapters run against a controlled
-fictional server; the test editor simplifies CodeMirror rendering.
+Thirteen regressions failed on 0.1.11, alongside three valid counterexamples.
+Independent read-only review found a short-word threshold gap and an incorrect
+matched-term label; both were reproduced with failing tests and fixed. A
+canonical accent compatibility loss also received four failing regressions before
+the retrieval-only fix. The final suite adds 23 backend cases. The reviewer's
+broader language/semantic deferrals remain explicit limitations.
 
-The production CodeMirror editor was checked with disposable Maple, Cedar and
-Birch notes. A rejected split save survived page reload with the full body
-restored. Retrying with Enter persisted that body, verified through the backend
-and by reopening the pane. After deleting only the disposable Cedar note, its
-next save returned 404: the pane retained its visible text, became non-editable
-and could be closed. Both failure messages fit the 900 × 600 window without
-horizontal page overflow. Owned browser viewport overrides and tabs were reset
-and closed.
+The fixed 1,015-fact/23-query comparison reports lexical hits, returned precision,
+negative abstention, first-query timing and warm latency separately. It is a
+small diagnostic fixture, not a general multilingual quality study. All three
+paraphrase probes still miss. See [results and reproduction](retrieval-evaluation.md).
+The existing 40-case source-scope benchmark retains full source compliance.
 
-The installer was checked from a read-only mounted disk image. Its frozen
-backend passed saved-note ZIP export, vault conflict/overwrite, attachment repair,
-legacy/destination receipts, external-edit preservation and bundled-CLI checks.
-Every bundled web file matches the production build. The macOS arm64 package
-uses local ad-hoc signing and has no notarization. Windows/Linux installers,
-live providers and a new Docker image were outside this validation.
+Production UI was exercised in a disposable Chrome guest session because the
+in-app browser was unavailable. Greek text recalled the expected source beside
+the draft; View displayed its original words and Quote inserted the fact with
+its citation ID. A French question displayed only the matched `réunion`, not
+unmatched question text. These checks used seeded fictional facts and no live
+model or account. Screenshots and test profiles remain outside tracked source.
+This run did not repeat the full appearance/minimum-window layout sweep.
 
-Recovery belongs to the current browser or desktop profile and remains best
-effort when local storage is full or unavailable. It does not restore a deleted
-note to the library or provide synchronization between devices. Unexpected
-unmounts cancel queued timers; normal in-app close/replacement still awaits
-flush. No OS-level crash or native window-quit test is claimed.
+The read-only mounted arm64 installer passed frozen-backend parity for all 23
+comparison cases plus composed/decomposed source-preservation checks. Existing
+ZIP/vault/attachment/receipt/external-edit and bundled-CLI smoke checks also pass.
+All bundled web files match the production build. The package uses local ad-hoc
+signing without notarization. Windows/Linux installers and a new Docker image
+were not validated.
 
 Backend tests retain five third-party deprecation warnings. The frontend retains
 its existing large-chunk build warning.

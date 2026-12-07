@@ -73,6 +73,8 @@ Smart figure chooses a data chart or generated illustration from context; image 
 
 **The relevant past should meet you where you're writing.** Retrieval follows the paragraph at your cursor. Open a fact's dated evidence, quote it into the note, or collect it in the task's Materials. KITE keeps that memory locally across notes and sessions; it is available beyond the current model conversation.
 
+Keyword recall keeps complete Unicode words, including accented spellings, and preserves links to the original evidence. [See the reproducible retrieval checks and their limits](docs/retrieval-evaluation.md).
+
 Browse facts, source records, entities and a timeline in the knowledge base. Memory preserves evidence, not a guarantee that a claim is still current or correct. [Inspect the original screenshot](docs/media/screenshots/source-evidence.png).
 
 ## A task, a harness, a result you can review

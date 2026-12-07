@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from .who import is_speaker_tag
+from .tokenize import word_grep
 
 # How many candidates each channel contributes before ranking. Measured to
 # saturate here: 400 gives 62% self-retrieval, 800 gives 63%, 1500 gives 63%.
@@ -14,7 +16,7 @@ POOL = 800
 # gain lands; 8 and 12 change nothing and only cost query slots.
 CJK_GREPS = 4
 
-# English terms used the same way. Unchanged from the original.
+# Word channels share the same candidate budget across scripts.
 WORD_GREPS = 3
 
 # Total query slots handed to the plan executor.
@@ -45,12 +47,8 @@ def plan(memory, query: str, vocab, *, pool: int = POOL, segment=None,
 
     words = [t for t in memory._candidate_terms(query) if t.lower() not in _EN_STOP and not _is_speaker_word(t.lower())]
     for term in (words or memory._candidate_terms(query))[:WORD_GREPS]:
-        queries.append({"select": "facts", "where": {"grep": term},
+        queries.append({"select": "facts", "where": {"grep": word_grep(term)},
                         "pipe": [{"op": "head", "n": pool}]})
-    # **The change that mattered most.** These n-grams were being computed
-    # and then used only against raw lines when everything else had already
-    # failed. Searching facts with them is what took same-topic recall from
-    # 38% to 97%.
     for gram in _cjk_greps(memory, query, segment, common):
         queries.append({"select": "facts", "where": {"grep": gram},
                         "pipe": [{"op": "head", "n": pool}]})
@@ -75,9 +73,6 @@ def _cjk_greps(memory, query: str, segment, common=None) -> list[str]:
     return keep[:CJK_GREPS]
 
 
-# |---|---:|---|---|---:|
-
-
 _IMG_MD = re.compile(r"!\[[^\]]*\]\([^)]*\)")
 _LINK_MD = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _CITE_MARK = re.compile(r"\[[A-Za-z][\w-]*-(?:\d+|[0-9a-f]{12})-[0-9A-Fa-f]+\]")
@@ -86,7 +81,7 @@ _GARBAGE = re.compile(r"<\|[^|>]*\|>")
 
 
 def clean_query(text: str) -> str:
-    s = _IMG_MD.sub("", text or "")
+    s = _IMG_MD.sub("", unicodedata.normalize("NFC", text or ""))
     s = _LINK_MD.sub(r"\1", s)
     s = _CITE_MARK.sub("", s)
     s = _GARBAGE.sub(" ", s)
@@ -108,9 +103,6 @@ def _terms(memory, query: str, weigh=None) -> list[str]:
     if kept:
         return kept
     return out if len(query.strip()) <= _SHORT_QUERY else []
-
-
-# · **`don` `doesn` `didn` `isn` `wasn` `haven` `wouldn` `shouldn` `couldn` `aren` `re` `ve` `ll`
 
 
 _EN_STOP = frozenset("""
@@ -158,14 +150,15 @@ _WS = re.compile(r"\s+")
 
 
 def _hits(terms: list[str], text: str) -> list[str]:
-    low = (text or "").lower()
+    low = unicodedata.normalize("NFC", text or "").lower()
     squeezed = _WS.sub("", low)
     out = []
     for t in terms:
-        if t.isascii() and t[0].isalpha():
-            if re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", low):
+        if t[0].isalpha() and not _ALL_CJK(t):
+            neighbor = r"[^\W_\u4e00-\u9fff]"
+            if re.search(r"(?<!" + neighbor + ")" + re.escape(t) + "(?!" + neighbor + ")", low):
                 out.append(t)
-            elif len(t) >= 6 and t in squeezed:
+            elif t.isascii() and len(t) >= 6 and t in squeezed:
 
 
                 out.append(t)
@@ -246,7 +239,7 @@ def evidence_runs(hits: list[str], query: str) -> list[str]:
 def _why(run: str, attested, weigh=None) -> str:
     if attested is not None and attested(run):
         return "vocab"
-    if run.isascii():
+    if run.isascii() or (run[:1].isalpha() and not _ALL_CJK(run)):
 
         return "span" if run[:1].isalpha() and len(run) >= EVIDENCE_EN_MIN else "pair"
     n = weigh(run) if weigh is not None else None
@@ -288,14 +281,14 @@ def _ALL_CJK(s: str) -> bool:
 
 
 def squeeze(query: str) -> str:
-    return _WS.sub("", (query or "").lower())
+    return _WS.sub("", unicodedata.normalize("NFC", query or "").lower())
 
 
 def squeezed_gaps(query: str) -> set[int]:
     out: set[int] = set()
     n = 0
     pending = False
-    for ch in (query or "").lower():
+    for ch in unicodedata.normalize("NFC", query or "").lower():
         if _WS.match(ch):
             pending = True
             continue
@@ -349,7 +342,7 @@ def is_merged_word(run: str, squeezed: str, segment) -> bool:
 
 
 def evidence_label(run: str, squeezed: str | None = None, segment=None) -> str:
-    if run.isascii():
+    if run.isascii() or (run[:1].isalpha() and not _ALL_CJK(run)):
         return run
     if squeezed is not None and segment is not None and is_whole_token(run, squeezed, segment):
         return run
@@ -441,7 +434,7 @@ def display_terms(terms: list[str], query: str, *, segment=None) -> list[str]:
     plain: list[str] = []
     spans: list[tuple[int, int]] = []
     for t in terms:
-        if not t or (t.isascii() and t[0].isalpha()) or t[0].isdigit():
+        if not t or (t[0].isalpha() and not _ALL_CJK(t)) or t[0].isdigit():
             if t and t not in plain:
                 plain.append(t)
             continue
