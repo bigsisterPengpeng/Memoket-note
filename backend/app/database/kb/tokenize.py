@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+from functools import lru_cache
 import math
 import re
 import unicodedata
@@ -34,6 +35,18 @@ def word_grep(term: str) -> str:
         else:
             parts.append(re.escape(char))
     return ''.join(parts) if changed else term
+
+
+@lru_cache(maxsize=4096)
+def grep_literal(pattern: str) -> str | None:
+    """Decode only patterns exactly reproduced by the canonical literal emitter."""
+    pieces = []
+    for match in re.finditer(r"\(\?:([^|()]+)\|([^()]+)\)|\\(.)|(.)", pattern):
+        pieces.append(match.group(1) or match.group(3) or match.group(4))
+    literal = ''.join(pieces)
+    if re.fullmatch(r"[\w'-]{2,}", literal) and word_grep(literal) == pattern:
+        return literal
+    return None
 
 
 def base_words() -> dict[str, int]:

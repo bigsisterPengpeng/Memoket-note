@@ -124,3 +124,43 @@ and comprehensive language quality are not established by these fixtures. The
 existing long-ASCII compacted-text fallback is preserved and can still return
 partial-word matches. A vector or multilingual semantic service would require
 its own measured relevance/latency comparison and explicit optional dependency.
+
+## Canonical literal prefilter — December 14, 2026
+
+The canonical accent patterns introduced in 0.1.12 previously bypassed candidate
+narrowing and scanned each selected fact. The existing bigram index now recognizes
+only patterns that round-trip exactly through the canonical literal emitter.
+Arbitrary regexes still use the original executor path.
+
+Candidate keys use decomposed, case-folded text with marks removed and conservative
+I-variant folding. This deliberately admits extra candidates. The final regex
+still checks the untouched source, so accent distinctions remain in the results.
+Whole-text NFC was rejected during review: composition/reordering can hide raw
+substring matches at a match boundary. Regressions cover trailing marks, accented
+I variants, Greek forms, Hangul prefixes, and both facts and source lines.
+
+The index retains original source blobs, its existing bounded query caches and
+the eight-unit narrowing cap. No second normalized corpus is retained. The
+literal decoder cache is bounded to 4,096 patterns. Index construction remains
+linear in source length; changes to the source rebuild the same index.
+
+The existing 23-query fixture was run sequentially against 0.1.12 and 0.1.13 at
+two sizes, with 100 warm repetitions per case. Every returned ID and its order
+matched the baseline. Positive lexical hit/precision and negative abstention
+remain unchanged; all three paraphrase probes still miss.
+
+| Facts | Metric | 0.1.12 | 0.1.13 |
+|---:|---|---:|---:|
+| 1,015 | Evaluation warm p95 | 0.370 ms | 0.097 ms |
+| 1,015 | Negative-query warm p95 | 1.098 ms | 0.204 ms |
+| 1,015 | First notes-scope query | 129.983 ms | 127.480 ms |
+| 10,015 | Evaluation warm p95 | 3.182 ms | 0.095 ms |
+| 10,015 | Negative-query warm p95 | 10.494 ms | 1.130 ms |
+| 10,015 | First notes-scope query | 561.282 ms | 550.430 ms |
+
+Reproduce the larger comparison using the prior section's revision-selection
+command and `--background 10000 --iterations 100`. All figures are local macOS
+arm64 observations, not an SLA or a live-workload benchmark. First-query timing
+includes index construction. Selective canonical queries benefit most; broad
+matches above the narrowing cap still take the original path. This is a
+performance change, with no semantic-search or general language-quality claim.

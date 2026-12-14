@@ -1,49 +1,50 @@
 # Validation notes
 
-## Current release — December 7, 2026 / 0.1.12
+## Current release — December 14, 2026 / 0.1.13
 
 | Check | Result |
 |---|---|
-| Backend pytest | 497 passed |
+| Backend pytest | 526 passed |
 | Frontend Vitest | 65 files, 380 passed |
 | Shared frontend/backend contracts | 61 passed |
 | Types, lint, Python static checks and desktop test | Passed |
 | Publication and English-source audits | Passed |
-| macOS arm64 installer | Signature, disk image, isolated backend/CLI, retrieval parity and exact bundled-web checks passed |
+| macOS arm64 installer | Signature, disk image, frozen API parity, CLI and exact bundled-web checks passed |
 
-Lexical recall now keeps Unicode words and avoids ASCII-fragment false matches.
-Short non-Han words share the existing word evidence threshold; matched-term
-labels keep only matching words. Composed/decomposed accent queries find both
-source spellings without rewriting original evidence. No dependency, vector
-service, model or persistent-format change was introduced.
+Canonical literal regexes now reuse the existing candidate index. Recognition
+requires exact reproduction by the canonical emitter; other regexes keep the
+original path. Conservative folded candidate keys admit a superset, while the
+final regex checks original source bytes. Source scope, query/result caps,
+original evidence and persistent formats are unchanged. No dependencies,
+services or CI were added.
 
-Thirteen regressions failed on 0.1.11, alongside three valid counterexamples.
-Independent read-only review found a short-word threshold gap and an incorrect
-matched-term label; both were reproduced with failing tests and fixed. A
-canonical accent compatibility loss also received four failing regressions before
-the retrieval-only fix. The final suite adds 23 backend cases. The reviewer's
-broader language/semantic deferrals remain explicit limitations.
+Twelve initial regressions failed on 0.1.12 while five arbitrary-regex controls
+passed. Independent read-only review reproduced an important boundary problem
+in the initial NFC-based candidate keys. Twelve additional fact/line cases
+failed before switching to decomposed, mark-stripped candidate keys. The final
+29 new tests include canonical forms, match-boundary marks, I variants and
+Hangul prefixes. A separate generated probe checked 36,786 actual regex matches
+across 2,628 literals and 18,396 source variants without missing a candidate;
+this is not an exhaustive Unicode proof.
 
-The fixed 1,015-fact/23-query comparison reports lexical hits, returned precision,
-negative abstention, first-query timing and warm latency separately. It is a
-small diagnostic fixture, not a general multilingual quality study. All three
-paraphrase probes still miss. See [results and reproduction](retrieval-evaluation.md).
-The existing 40-case source-scope benchmark retains full source compliance.
+The fixed 23-case benchmark preserves every returned ID and order at 1,015 and
+10,015 facts. At 10,015 facts, evaluation-group warm p95 falls from 3.182 to
+0.095 ms and negative-query p95 from 10.494 to 1.130 ms. Cold index construction
+is reported separately. The 40-case source-scope regression also retains full
+hit/source compliance. See [reproduction and limits](retrieval-evaluation.md).
 
-Production UI was exercised in a disposable Chrome guest session because the
-in-app browser was unavailable. Greek text recalled the expected source beside
-the draft; View displayed its original words and Quote inserted the fact with
-its citation ID. A French question displayed only the matched `réunion`, not
-unmatched question text. These checks used seeded fictional facts and no live
-model or account. Screenshots and test profiles remain outside tracked source.
-This run did not repeat the full appearance/minimum-window layout sweep.
+The final installer was exercised from a read-only mounted disk image, using a
+disposable 10,015-fact library. All 23 comparison cases match the development
+backend; composed/decomposed source queries and raw-codebook preservation pass.
+Existing ZIP/vault/attachment/receipt/external-edit and bundled CLI smoke checks
+also pass. Bundled web hashes match the production build. No application UI or
+layout changed, and this iteration uses real packaged-backend deployment checks
+rather than claiming a new visual sweep.
 
-The read-only mounted arm64 installer passed frozen-backend parity for all 23
-comparison cases plus composed/decomposed source-preservation checks. Existing
-ZIP/vault/attachment/receipt/external-edit and bundled-CLI smoke checks also pass.
-All bundled web files match the production build. The package uses local ad-hoc
-signing without notarization. Windows/Linux installers and a new Docker image
-were not validated.
+The macOS arm64 package is locally ad-hoc signed, without notarization. No live
+provider/account, Windows/Linux installer or new Docker image was verified.
+Generated benchmark data and packaging intermediates are disposable; final
+installer/checksum and private validation records are retained.
 
 Backend tests retain five third-party deprecation warnings. The frontend retains
 its existing large-chunk build warning.

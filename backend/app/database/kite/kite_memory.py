@@ -259,6 +259,15 @@ def _corpus_word(idx):
 _NO_UNIT = "__memoket_no_unit__"
 
 
+def _grep_fold(text: str) -> str:
+    if text.isascii():
+        return text.casefold()
+    # Strip marks after casefold: composition/reordering at match boundaries must
+    # not hide raw regex matches. The final regex still checks original text.
+    folded = unicodedata.normalize("NFD", text.casefold()).replace("\u0131", "i")
+    return "".join(c for c in folded if not unicodedata.category(c).startswith("M"))
+
+
 class _GrepIndex:
     __slots__ = ("_blob", "_grams", "_line_blob", "_line_grams", "_memo", "_line_memo", "_df_memo")
 
@@ -299,7 +308,7 @@ class _GrepIndex:
         blob = {u: "\n".join(t) for u, t in per_unit.items()}
         grams: dict[str, set[str]] = {}
         for u, b in blob.items():
-            f = b.casefold()
+            f = _grep_fold(b)
             for g in {f[i:i + 2] for i in range(len(f) - 1)}:
                 grams.setdefault(g, set()).add(u)
         return blob, grams
@@ -315,10 +324,14 @@ class _GrepIndex:
         return out
 
     def _units_uncached(self, term: str, *, lines: bool) -> frozenset | None:
+        literal = term
         if not _PLAIN_GREP.match(term or ""):
-            return None
+            from ..kb.tokenize import grep_literal
+            literal = grep_literal(term)
+            if literal is None:
+                return None
         blob, grams = (self._line_blob, self._line_grams) if lines else (self._blob, self._grams)
-        folded = term.casefold()
+        folded = _grep_fold(literal)
         if len(folded) < 2:
             return None
         cand: set[str] | None = None
