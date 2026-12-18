@@ -36,7 +36,7 @@ def build_export(user: str) -> bytes:
             if path.is_file():
                 z.write(path, f"_assets/{name}")
         z.writestr("README.txt",
-                   f"MEMOKET NOTE export · {datetime.now(timezone.utc).isoformat(timespec='seconds')}\nUser: {user}\nNotes: {sum((1 for f in files if f.note_id))}\n\nEach Markdown file starts with front matter containing its note ID, title and timestamps. The body preserves the original Markdown.\nA note with children is a folder; its own body is in the Markdown file with the same name.\nA *.link.txt file represents a clone and points to the file containing its body.\nReferenced images and audio are in _assets/ with relative links.\n")
+                   f"MEMOKET NOTE export · {datetime.now(timezone.utc).isoformat(timespec='seconds')}\nUser: {user}\nNotes: {sum((1 for f in files if f.note_id))}\n\nEach Markdown file starts with front matter containing its note ID, title and timestamps. The body preserves the original Markdown.\nA note with children has its own folder; its body is a Markdown file inside it.\nColliding names receive numbered suffixes; same-name parent notes keep separate folders.\nA *.link.txt file represents a clone and points to the file containing its body.\nReferenced images and audio are in _assets/ with relative links.\n")
     return buf.getvalue()
 
 

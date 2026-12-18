@@ -18,6 +18,20 @@ while saving produce one download. Single-note Markdown downloads still use the
 editor text directly and work without a backend. Exports are not an atomic
 snapshot of edits arriving from other windows, external tools or a running agent.
 
+Whole-library Markdown ZIP and local vault exports allocate separate paths for
+files and folders. Same-name parent notes keep separate subtrees. Names that
+collide after filename cleanup, Unicode normalization or case folding receive
+numbered suffixes, including file/folder collisions. `_assets`, `_Unfiled` and
+`README.txt` are reserved at the export root. Internal note links, clone targets
+and attachment links use the allocated paths; original titles remain in front
+matter. Normalization is for collision detection, not rewriting note content.
+
+Corrected paths may differ from exports created by earlier versions. Existing
+files are never automatically moved or deleted; review and remove obsolete
+copies yourself after checking the new export. Renaming or reordering a library
+can also change numbered paths. This is not a stable-path synchronization
+protocol.
+
 Local vault export keeps existing files by default, including same-name files on
 the first export. An unchanged file from a recorded export to that vault can be
 updated; externally edited or untracked files appear in the conflict list.

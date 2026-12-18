@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -127,15 +128,18 @@ def render_tree(user: str, only: set[str] | None = None) -> list[ExportFile]:
         lst.sort(key=lambda r: (r.get("position") or 0, r["note_id"]))
     plan: list[tuple[dict | None, str]] = []
     written: dict[str, str] = {}
-    used: set[str] = set()
+    def path_key(path: str) -> str:
+        return unicodedata.normalize("NFC", path).casefold()
 
-    def unique(path: str) -> str:
+    used = {path_key(path) for path in ("_assets", "_Unfiled", "README.txt")}
+
+    def unique(path: str, *, directory: bool = False) -> str:
         base, i = path, 2
-        while path in used:
-            root, ext = base.rsplit(".", 1) if "." in base.rsplit("/", 1)[-1] else (base, "")
+        while path_key(path) in used:
+            root, ext = base.rsplit(".", 1) if not directory and "." in base.rsplit("/", 1)[-1] else (base, "")
             path = f"{root} ({i})" + (f".{ext}" if ext else "")
             i += 1
-        used.add(path)
+        used.add(path_key(path))
         return path
 
     def walk(parent: str, prefix: str) -> None:
@@ -152,8 +156,9 @@ def render_tree(user: str, only: set[str] | None = None) -> list[ExportFile]:
                     plan.append((None, link)); clone_of[link] = (name, written[nid])
                 continue
             if has_kids:
-                written[nid] = unique(f"{prefix}{name}/{name}.md"); plan.append((n, written[nid]))
-                walk(nid, f"{prefix}{name}/")
+                folder = unique(f"{prefix}{name}", directory=True)
+                written[nid] = unique(f"{folder}/{name}.md"); plan.append((n, written[nid]))
+                walk(nid, f"{folder}/")
             else:
                 written[nid] = unique(f"{prefix}{name}.md"); plan.append((n, written[nid]))
 

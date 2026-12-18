@@ -1,6 +1,51 @@
 # Validation notes
 
-## Current release — December 14, 2026 / 0.1.13
+## Current release — December 18, 2026 / 0.1.14
+
+| Check | Result |
+|---|---|
+| Backend pytest | 538 passed |
+| Frontend Vitest | 65 files, 380 passed |
+| Shared frontend/backend contracts | 61 passed |
+| Types, lint, Python static checks and desktop test | Passed |
+| Publication and English-source audits | Passed |
+| macOS arm64 installer | Signature, disk image, frozen ZIP/vault API, CLI and exact bundled-web checks passed |
+
+Markdown ZIP and local vault exports now allocate files and folders in one
+collision namespace. Same-name parent notes keep independent subtrees. Case,
+canonical Unicode and sanitized-name collisions receive numbered suffixes, and
+root metadata/asset namespaces cannot be occupied by user folders. Original
+note titles and content remain unchanged. Links and clone targets use the final
+allocated paths. No dependencies, services, migrations or CI were added.
+
+Nine initial cases failed on the previous renderer while two controls passed.
+The 12 new cases cover real ZIP extraction, both file/directory traversal orders,
+case/Unicode/sanitized names, existing numbered suffixes, reserved paths,
+selected export links, clones, and a real local-vault API round trip. An
+independent read-only review found no issues in the delta and separately passed
+all 30 targeted export/vault cases. Existing filename byte-length, Windows
+device-name and `#`/`%` URL-escaping edge cases remain outside this collision fix.
+
+The final installer was mounted read-only and exercised with 16 fictional notes
+and one clone. Every note ID survived actual ZIP extraction; rewritten links,
+clone targets and attachment bytes matched. Local-vault export, receipts,
+repeat export and preservation of external edits passed, along with existing
+conflict, attachment-repair, legacy-receipt and bundled CLI checks. All 23
+unchanged retrieval comparison cases retain API parity and original-source
+preservation. Embedded renderer/ZIP-builder bytecode matches the final source,
+and bundled web hashes match the production build.
+
+Corrected filenames may differ from older exports. No old destination files are
+automatically moved or deleted; see [path behavior and limits](connections.md).
+No application UI or layout changed. This iteration uses actual packaged-backend
+deployment checks rather than claiming a new visual sweep, live provider/account,
+Windows/Linux installer or Docker image verification. The macOS arm64 installer
+is locally ad-hoc signed, without notarization. Packaging intermediates are
+disposable; the final installer, checksum and private validation records are
+retained. Existing third-party deprecation and frontend chunk-size warnings
+remain.
+
+## Previous release — December 14, 2026 / 0.1.13
 
 | Check | Result |
 |---|---|
