@@ -1,6 +1,50 @@
 # Validation notes
 
-## Current release — December 18, 2026 / 0.1.14
+## Current release — December 26, 2026 / 0.1.15
+
+| Check | Result |
+|---|---|
+| Backend pytest | 549 passed |
+| Frontend Vitest | 65 files, 380 passed |
+| Shared frontend/backend contracts | 61 passed |
+| Types, lint, Python static checks and desktop test | Passed |
+| Publication and English-source audits | Passed |
+| macOS arm64 installer | Signature, read-only disk image, frozen API, URL requests, CLI and exact bundled-web checks passed |
+
+Generated internal links in Markdown ZIP and local vault exports now encode
+filesystem names as URL paths. A `#` in a title stays in the filename instead
+of becoming a fragment; literal percent sequences such as `%2F` survive one
+URL decode. Spaces, brackets, parentheses, Unicode, nested directories and
+allocated collision suffixes resolve to the original exported files. Saved
+content, file names, metadata, clone markers and existing external/local links
+are preserved. No dependency, service, migration or CI was added.
+
+Seven initial cases failed while three controls passed. A further two-level
+folder case also failed against the old interpolation. All 11 new cases pass,
+including actual ZIP extraction and local-vault API writes. An independent
+read-only review passed 41 targeted export/vault cases, with no functional
+findings; its release-documentation correction is included here.
+
+The final disk image was mounted read-only. A disposable 13-note library
+produced nine generated links, each requested from its exported source URL
+through a real loopback HTTP file server. Every response returned the intended
+note ID, including literal percent sequences, fragment characters, Unicode,
+nested paths and duplicate-name suffixes. ZIP and vault bodies matched and the
+stored original remained unchanged. The 16-note/one-clone collision suite,
+attachment/receipt/external-edit protections, bundled CLI and all 23 unchanged
+retrieval comparison cases also passed. Embedded note-body/renderer/ZIP-builder
+bytecode matches final source, and bundled web hashes match the production build.
+
+This is local file/HTTP URL validation; live Obsidian, Notion and Feishu clients
+were not exercised. Windows reserved filenames and component byte-length limits
+remain separate portability work. No UI/layout changed and no new visual sweep,
+live provider/account, Windows/Linux installer or Docker image check is claimed.
+The macOS arm64 installer is locally ad-hoc signed, without notarization.
+The final installer/checksum and private evidence are retained; packaging
+intermediates are disposable. Existing third-party deprecation and frontend
+chunk-size warnings remain.
+
+## Previous release — December 18, 2026 / 0.1.14
 
 | Check | Result |
 |---|---|
@@ -23,8 +67,9 @@ The 12 new cases cover real ZIP extraction, both file/directory traversal orders
 case/Unicode/sanitized names, existing numbered suffixes, reserved paths,
 selected export links, clones, and a real local-vault API round trip. An
 independent read-only review found no issues in the delta and separately passed
-all 30 targeted export/vault cases. Existing filename byte-length, Windows
-device-name and `#`/`%` URL-escaping edge cases remain outside this collision fix.
+all 30 targeted export/vault cases. Filename byte-length, Windows device-name
+and `#`/`%` URL-escaping edge cases were outside that collision fix. URL escaping
+is addressed by 0.1.15 above; filesystem portability remains separate work.
 
 The final installer was mounted read-only and exercised with 16 fictional notes
 and one clone. Every note ID survived actual ZIP extraction; rewritten links,

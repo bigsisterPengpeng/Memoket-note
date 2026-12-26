@@ -25,6 +25,12 @@ numbered suffixes, including file/folder collisions. `_assets`, `_Unfiled` and
 `README.txt` are reserved at the export root. Internal note links, clone targets
 and attachment links use the allocated paths; original titles remain in front
 matter. Normalization is for collision detection, not rewriting note content.
+Generated internal note links encode filename characters as URL path components,
+so spaces, `#`, `%`, brackets and Unicode names resolve to the actual exported
+files. Literal percent sequences such as `%2F` remain part of the filename.
+Directory separators and relative traversal are preserved. Existing external or
+local Markdown links in the body are left as written; missing and omitted note
+targets keep their existing export behavior.
 
 Corrected paths may differ from exports created by earlier versions. Existing
 files are never automatically moved or deleted; review and remove obsolete

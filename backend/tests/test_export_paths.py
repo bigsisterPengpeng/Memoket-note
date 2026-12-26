@@ -3,6 +3,7 @@ import io
 import re
 import unicodedata
 import zipfile
+from urllib.parse import unquote, urlsplit
 
 from fastapi.testclient import TestClient
 import pytest
@@ -85,7 +86,7 @@ def test_colliding_folder_rename_keeps_internal_links_and_clone_targets(tmp_path
         archive.extractall(tmp_path)
     text = (tmp_path/'Maple/Maple.md').read_text()
     relative = re.search(r'\]\(<([^>]+)>\)', text)[1]
-    target = (tmp_path/'Maple'/relative).resolve()
+    target = (tmp_path/'Maple'/unquote(urlsplit(relative).path)).resolve()
     assert target == (tmp_path/'Maple (2)/Milestones.md').resolve()
     assert child['id'] in target.read_text()
     assert 'Maple (2)/Milestones.md' in (tmp_path/'Milestones.link.txt').read_text()

@@ -99,8 +99,6 @@ def note_body(n: dict, paths: dict[str, str] | None = None, depth: int = 0,
     up = "../" * depth
     body = ASSET_REF.sub(lambda m: f"{up}_assets/{m.group(1)}", body)
     if paths:
-
-
         if exported is not None:
             def _plain(m: re.Match) -> str:
                 nid = m.group(2)
@@ -113,7 +111,7 @@ def note_body(n: dict, paths: dict[str, str] | None = None, depth: int = 0,
             target = paths.get(m.group(1))
             if not target:
                 return m.group(0)
-            return "](<" + up + target + ">)"
+            return "](<" + quote(up + target, safe="/") + ">)"
         body = NOTE_LINK.sub(_link, body)
     return front + body, assets
 
