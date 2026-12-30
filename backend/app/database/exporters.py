@@ -16,6 +16,7 @@ import httpx
 from . import store
 
 _BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
+_FILENAME_BYTES = 255
 ASSET_REF = re.compile(r"/api/assets/([a-f0-9]{24}\.[a-z0-9]+)")
 NOTE_LINK = re.compile(r"\]\(note://([a-f0-9]{12})\)")
 
@@ -132,13 +133,29 @@ def render_tree(user: str, only: set[str] | None = None) -> list[ExportFile]:
     used = {path_key(path) for path in ("_assets", "_Unfiled", "README.txt")}
 
     def unique(path: str, *, directory: bool = False) -> str:
-        base, i = path, 2
-        while path_key(path) in used:
-            root, ext = base.rsplit(".", 1) if not directory and "." in base.rsplit("/", 1)[-1] else (base, "")
-            path = f"{root} ({i})" + (f".{ext}" if ext else "")
+        parent, _, component = path.rpartition("/")
+        prefix = parent + "/" if parent else ""
+        if directory:
+            stem, extension = component, ""
+        elif component.endswith(".link.txt"):
+            stem, extension = component[:-9], ".link.txt"
+        elif "." in component:
+            stem, ext = component.rsplit(".", 1)
+            extension = "." + ext
+        else:
+            stem, extension = component, ""
+        encoded = stem.encode("utf-8")
+        i = 1
+        while True:
+            suffix = f" ({i})" if i > 1 else ""
+            budget = _FILENAME_BYTES - len((suffix + extension).encode("utf-8"))
+            fitted = encoded[:budget].decode("utf-8", errors="ignore")
+            path = prefix + fitted + suffix + extension
+            key = path_key(path)
+            if key not in used:
+                used.add(key)
+                return path
             i += 1
-        used.add(path_key(path))
-        return path
 
     def walk(parent: str, prefix: str) -> None:
         for r in children.get(parent, []):

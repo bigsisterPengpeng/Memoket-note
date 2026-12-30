@@ -32,6 +32,17 @@ Directory separators and relative traversal are preserved. Existing external or
 local Markdown links in the body are left as written; missing and omitted note
 targets keep their existing export behavior.
 
+Each generated file or directory component is capped at 255 UTF-8 bytes. Long
+multibyte names are shortened on character boundaries; extensions and numbered
+suffixes fit within the same budget. Collisions caused by shortening receive
+separate paths. Full original titles remain in front matter and in NOTE.
+Duplicate clone markers retain the complete `.link.txt` extension: for example,
+`Rocket.link (2).txt` from an older export becomes `Rocket (2).link.txt`. Regular
+note and directory names already within the byte budget keep their existing
+allocation behavior.
+This component budget does not remove total-path limits or Windows device-name
+restrictions; it is not a guarantee for every destination filesystem.
+
 Corrected paths may differ from exports created by earlier versions. Existing
 files are never automatically moved or deleted; review and remove obsolete
 copies yourself after checking the new export. Renaming or reordering a library

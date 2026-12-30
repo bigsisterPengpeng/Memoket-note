@@ -1,6 +1,60 @@
 # Validation notes
 
-## Current release — December 26, 2026 / 0.1.15
+## Current release — December 30, 2026 / 0.1.16
+
+| Check | Result |
+|---|---|
+| Backend pytest | 560 passed |
+| Frontend Vitest | 65 files, 380 passed |
+| Shared frontend/backend contracts | 61 passed |
+| Types, lint, Python static checks and desktop test | Passed |
+| Publication and English-source audits | Passed |
+| macOS arm64 installer | Signature, read-only disk image, frozen filename/ZIP/vault/HTTP checks, CLI and bundled-web parity passed |
+
+Library ZIP and local-vault exports now fit every generated file or directory
+component within 255 UTF-8 bytes, including extensions and numbered suffixes.
+An 80-emoji title previously produced a 323-byte Markdown filename. The
+[Linux directory-entry notes](https://man7.org/linux/man-pages/man3/readdir.3.html#VERSIONS)
+explain the common 255-byte name limit and its filesystem exceptions. The old
+filename writes successfully on this macOS host: this is a portable-output
+contract fix, not a reproduced macOS write failure or Linux certification.
+
+Shortening retains complete UTF-8 code points, and collision allocation checks
+the fitted result. Full original titles and saved bodies remain intact. Regular
+within-budget note/directory allocation stays unchanged. Duplicate clone markers
+now consistently retain `.link.txt`, including short names: `Rocket.link (2).txt`
+from an earlier export becomes `Rocket (2).link.txt`. Old destination files are
+not moved or deleted automatically. No dependency, service, migration or CI was
+added. See [path behavior and limits](connections.md).
+
+Six initial byte-contract regressions failed while three controls passed. An
+additional ASCII truncation-dot control exposed an unnecessary trim in the first
+draft; it failed before that trim was removed. The short-clone extension case
+failed with the original renderer loaded in an isolated disposable runtime.
+All 11 new cases and 52 targeted export/path/link/vault cases now pass. Independent
+read-only review found no issues and passed those 52 cases plus two disposable
+mixed-Unicode and short-clone checks.
+
+The final mounted installer exported a 16-note/two-clone fictional long-title
+library. Every actual ZIP path component fits the byte bound (maximum 255), all
+note IDs/full titles survive extraction, and clone extensions, numbered names,
+links and attachment bytes match. A real loopback HTTP request to a generated
+long link returns the correct target ID. Local-vault output, repeat export and
+external-edit protection pass. Separate existing 16-note collision and 13-note
+URL scenarios, all 23 unchanged retrieval comparison cases and bundled CLI also
+pass. Full exporter module bytecode/constants and ZIP-builder code match final
+source; bundled web hashes match the production build.
+
+The frontend single-note download uses a separate unchanged filename path.
+Total-path limits, Windows reserved/trailing-character rules and destination
+normalization remain outside this component contract. Docker was unavailable;
+no Linux/Windows filesystem, live destination client, provider/account, new UI
+sweep or new Docker image validation is claimed. The macOS arm64 installer is
+locally ad-hoc signed, without notarization. Final installer/checksum and private
+evidence are retained; packaging intermediates are disposable. Existing
+third-party deprecation and frontend chunk-size warnings remain.
+
+## Previous release — December 26, 2026 / 0.1.15
 
 | Check | Result |
 |---|---|
@@ -37,7 +91,8 @@ bytecode matches final source, and bundled web hashes match the production build
 
 This is local file/HTTP URL validation; live Obsidian, Notion and Feishu clients
 were not exercised. Windows reserved filenames and component byte-length limits
-remain separate portability work. No UI/layout changed and no new visual sweep,
+were separate portability work at 0.1.15. The component budget is addressed by
+0.1.16 above; other destination constraints remain separate. No UI/layout changed and no new visual sweep,
 live provider/account, Windows/Linux installer or Docker image check is claimed.
 The macOS arm64 installer is locally ad-hoc signed, without notarization.
 The final installer/checksum and private evidence are retained; packaging
